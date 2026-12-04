@@ -2,7 +2,7 @@
 # SCIP, gurobipy and AmpliconClassifier v2.0.1.
 #
 # Build (from the pipeline root):
-#   docker build --platform linux/amd64 -t quay.io/silkrp/coral:3.1.1 containers/coral
+#   docker build --platform linux/amd64 -t docker.io/rpsilk/coral:3.1.1 containers/coral
 #
 # A Gurobi licence is NOT baked in: the pipeline stages --gurobi_license at
 # runtime and points GRB_LICENSE_FILE at it.
