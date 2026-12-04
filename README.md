@@ -24,8 +24,9 @@ For each sample the pipeline runs:
 3. Find seed amplified intervals (`coral seed`).
 4. Build the breakpoint graph and extract cycles (`coral reconstruct`).
 5. Convert cycles to BED (`coral cycle2bed`).
-6. Plot each amplicon's graph and cycles (`coral plot`).
-7. Classify the amplicons ([`AmpliconClassifier`](https://github.com/AmpliconSuite/AmpliconClassifier)), and merge the classification tables across samples.
+6. Plot each amplicon's graph and cycles (`coral plot`), and plot genome-wide copy number from CNVkit (`coral plot_cn`).
+7. Look for candidate sites where the ecDNA has integrated into a chromosome (`coral hsr`, experimental).
+8. Classify the amplicons ([`AmpliconClassifier`](https://github.com/AmpliconSuite/AmpliconClassifier)), and merge the classification tables across samples.
 
 ## Usage
 

@@ -14,6 +14,7 @@ Initial release of silkrp/coral, created with the [nf-core](https://nf-co.re/) t
 - Docker image definition in `containers/coral/` (CoRAL, CNVkit + DNAcopy, samtools, SCIP, gurobipy, AmpliconClassifier).
 - Gurobi licence staging (`--gurobi_license`) and SCIP alternative (`--solver scip`).
 - Stub-based `-profile test`.
+- `coral hsr` (candidate ecDNA integration sites, once per sample on cyclic segments) and `coral plot_cn` (genome-wide CN plot from the CNVkit .cnr), both on by default (`--skip_hsr`, `--skip_plot_cn`).
 
 ### `Fixed`
 

@@ -12,6 +12,7 @@ This document describes the output produced by the pipeline. Results are organis
 │   ├── coral_reconstruct/
 │   ├── coral_cycles_bed/
 │   ├── coral_plots/
+│   ├── coral_hsr/
 │   └── ampliconclassifier/
 ├── summary/
 └── pipeline_info/
@@ -25,7 +26,8 @@ Samples whose copy number profile has no seed interval (no segment with CN >= `-
 - [CoRAL seed](#coral-seed) - seed amplified intervals
 - [CoRAL reconstruct](#coral-reconstruct) - breakpoint graphs and cycles
 - [CoRAL cycle2bed](#coral-cycle2bed) - cycles as BED
-- [CoRAL plot](#coral-plot) - amplicon plots
+- [CoRAL plot](#coral-plot) - amplicon plots and genome-wide CN plot
+- [CoRAL hsr](#coral-hsr) - candidate ecDNA integration sites
 - [AmpliconClassifier](#ampliconclassifier) - ecDNA / BFB / complex / linear calls
 - [Pipeline information](#pipeline-information)
 
@@ -87,8 +89,25 @@ These files are interchangeable with AmpliconArchitect output, so they can be us
   - `<sample>_amplicon<N>_graph.{png,pdf}`: breakpoint graph with a coverage track. Coverage comes from the BAM when `--plot_with_bam` is set, otherwise from the graph file.
   - `<sample>_amplicon<N>_cycles.{png,pdf}`: reconstructed cycles and paths.
   - Legend figures for the graph plots.
+  - `<sample>_cn.pdf`: genome-wide copy number from the CNVkit `.cnr` file (`coral plot_cn`). Only for samples where the pipeline ran CNVkit.
 
 </details>
+
+### CoRAL hsr
+
+Experimental. Looks for long reads that join the ecDNA to a chromosome, which could mark where the ecDNA has integrated as a homogeneously staining region (HSR). Treat any hits as candidates for follow-up.
+
+<details markdown="1">
+<summary>Output files</summary>
+
+- `<sample>/coral_hsr/`
+  - `<sample>_ecdna_cycles.bed`: the cyclic (ecDNA) segments from all amplicons of the sample, used as input.
+  - `<sample>_hsr.txt`: CoRAL's report. Each `Breakpoint ... Support = N` line is a candidate integration point with its long-read support.
+  - `<sample>_integration_sites.png`: genome-wide plot of the candidate integration points.
+
+</details>
+
+The step runs once per sample, because it reads the whole BAM. It uses the diploid coverage that `coral reconstruct` estimated, taken from the reconstruct log. Samples with no cyclic structures only get `<sample>_ecdna_cycles.bed`.
 
 ### AmpliconClassifier
 

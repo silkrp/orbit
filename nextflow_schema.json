@@ -168,6 +168,25 @@
                 "plot_with_bam": {
                     "type": "boolean",
                     "description": "Pass the BAM to `coral plot` to draw read-level coverage (otherwise coverage from the graph file is used)."
+                },
+                "skip_plot_cn": {
+                    "type": "boolean",
+                    "description": "Skip `coral plot_cn` (genome-wide CN plot from the CNVkit .cnr; only for samples where CNVkit ran)."
+                },
+                "skip_hsr": {
+                    "type": "boolean",
+                    "description": "Skip `coral hsr` (experimental detection of candidate chromosomal integration sites of ecDNA).",
+                    "help_text": "Runs once per sample on all cyclic (ecDNA) segments from the reconstructed cycles, using the normal coverage CoRAL estimated during reconstruct. It scans the whole BAM, so it can take several hours on high-coverage samples."
+                },
+                "hsr_bp_match_cutoff": {
+                    "type": "integer",
+                    "default": 100,
+                    "description": "Breakpoint matching cutoff in bp (`coral hsr --bp-match-cutoff`)."
+                },
+                "hsr_bp_match_cutoff_clustering": {
+                    "type": "integer",
+                    "default": 2000,
+                    "description": "Crude breakpoint matching cutoff for clustering in bp (`coral hsr --bp-match-cutoff-clustering`)."
                 }
             }
         },

@@ -65,6 +65,10 @@ CoRAL extracts cycles by solving a mixed-integer quadratic program.
 | `--postprocess_greedy_sol` | false | `reconstruct --postprocess-greedy-sol` |
 | `--plot_with_bam` | false | Pass the BAM to `coral plot` for read-level coverage. This stages the BAM into the plot task. |
 | `--skip_plots` | false | |
+| `--skip_plot_cn` | false | Skip `coral plot_cn` |
+| `--skip_hsr` | false | Skip `coral hsr`. It scans the whole BAM, so it can take several hours on high-coverage samples. |
+| `--hsr_bp_match_cutoff` | 100 | `hsr --bp-match-cutoff` |
+| `--hsr_bp_match_cutoff_clustering` | 2000 | `hsr --bp-match-cutoff-clustering` |
 | `--skip_ampliconclassifier` | false | |
 
 To pass any other tool option, set `ext.args` in a custom config. For example, to add AmpliconClassifier's `--no_bfbarchitect`:

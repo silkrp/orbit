@@ -9,6 +9,8 @@ include { CORAL_SEED             } from '../modules/local/coral_seed'
 include { CORAL_RECONSTRUCT      } from '../modules/local/coral_reconstruct'
 include { CORAL_PLOT             } from '../modules/local/coral_plot'
 include { CORAL_CYCLE2BED        } from '../modules/local/coral_cycle2bed'
+include { CORAL_HSR              } from '../modules/local/coral_hsr'
+include { CORAL_PLOT_CN          } from '../modules/local/coral_plot_cn'
 include { AMPLICONCLASSIFIER     } from '../modules/local/ampliconclassifier'
 include { softwareVersionsToYAML } from '../subworkflows/nf-core/utils_nfcore_pipeline'
 
@@ -72,6 +74,16 @@ workflow CORAL {
     )
     ch_versions = ch_versions.mix(CNVKIT_BATCH.out.versions.first())
 
+    //
+    // MODULE: CoRAL plot_cn - genome-wide CN plot from the CNVkit .cnr
+    //
+    if (!params.skip_plot_cn) {
+        CORAL_PLOT_CN (
+            CNVKIT_BATCH.out.cnr
+        )
+        ch_versions = ch_versions.mix(CORAL_PLOT_CN.out.versions.first())
+    }
+
     ch_cns = ch_cns_branch.provided
         .map { meta, _bam, _bai, cns -> [ meta, cns ] }
         .mix(CNVKIT_BATCH.out.cns)
@@ -115,6 +127,18 @@ workflow CORAL {
         CORAL_RECONSTRUCT.out.cycles
     )
     ch_versions = ch_versions.mix(CORAL_CYCLE2BED.out.versions.first())
+
+    //
+    // MODULE: CoRAL hsr - candidate chromosomal integration sites of ecDNA (experimental)
+    //
+    if (!params.skip_hsr) {
+        CORAL_HSR (
+            ch_bam_cns
+                .join(CORAL_CYCLE2BED.out.bed, failOnDuplicate: true)
+                .join(CORAL_RECONSTRUCT.out.log, failOnDuplicate: true)
+        )
+        ch_versions = ch_versions.mix(CORAL_HSR.out.versions.first())
+    }
 
     //
     // MODULE: CoRAL plot - graph / cycle plots for each amplicon
