@@ -1,10 +1,10 @@
 Run Name: $runName
 
 <% if (success){
-    out << "## semplelab/coral execution completed successfully! ##"
+    out << "## silkrp/coral execution completed successfully! ##"
 } else {
     out << """####################################################
-## semplelab/coral execution completed unsuccessfully! ##
+## silkrp/coral execution completed unsuccessfully! ##
 ####################################################
 The exit status of the task that caused the workflow execution to fail was: $exitStatus.
 The full error message was:
@@ -27,5 +27,5 @@ Pipeline Configuration:
 <% out << summary.collect{ k,v -> " - $k: $v" }.join("\n") %>
 
 --
-semplelab/coral
-https://github.com/semplelab/coral
+silkrp/coral
+https://github.com/silkrp/coral

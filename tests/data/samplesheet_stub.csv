@@ -1,0 +1,4 @@
+sample,bam,bai,cns
+SAMPLE_1,tests/data/SAMPLE_1.bam,tests/data/SAMPLE_1.bam.bai,
+SAMPLE_2,tests/data/SAMPLE_2.bam,,
+SAMPLE_3,tests/data/SAMPLE_3.bam,,tests/data/SAMPLE_3.cns

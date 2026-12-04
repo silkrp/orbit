@@ -1,11 +1,10 @@
 {
-    "name": "semplelab/coral",
-    "homePage": "https://github.com/semplelab/coral",
+    "name": "silkrp/coral",
+    "homePage": "https://github.com/silkrp/coral",
     "repos": {
         "https://github.com/nf-core/modules.git": {
             "modules": {
-                "nf-core": {
-                }
+                "nf-core": {}
             },
             "subworkflows": {
                 "nf-core": {

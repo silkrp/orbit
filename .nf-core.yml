@@ -37,7 +37,7 @@ lint:
     - .github/workflows/awsfulltest.yml
 
 template:
-  org: semplelab
+  org: silkrp
   name: coral
   description: A pipeline to run the coral ecDNA prediction algorithm.
   author: Ryan Silk

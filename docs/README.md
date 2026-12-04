@@ -1,6 +1,6 @@
-# semplelab/coral: Documentation
+# silkrp/coral: Documentation
 
-The semplelab/coral documentation is split into the following pages:
+The silkrp/coral documentation is split into the following pages:
 
 - [Usage](usage.md)
   - An overview of how the pipeline works, how to run it and a description of all of the different command-line flags.

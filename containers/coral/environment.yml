@@ -1,0 +1,33 @@
+# Conda environment for silkrp/coral.
+# Used to build the Docker image (containers/coral/Dockerfile) and by the
+# conda/mamba profiles. CoRAL and AmpliconClassifier are not on bioconda at the
+# required versions, so they are installed from their GitHub release tags via pip.
+name: coral
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - python=3.12
+  - pip
+  - git
+  - samtools=1.21
+  - r-base=4.4
+  - bioconductor-dnacopy
+  - scip=10.0
+  - cvxopt
+  - pysam
+  - procps-ng
+  - pip:
+      - --extra-index-url https://download.pytorch.org/whl/cpu
+      # Core scientific stack pinned to CoRAL v3.1.1's poetry.lock (Python >=3.11)
+      - torch==2.10.0
+      - numpy==2.4.3
+      - pandas==3.0.1
+      - scipy==1.17.1
+      - pandera==0.23.1
+      - pyomo==6.10.0
+      - gurobipy==12.0.3
+      - cnvkit==0.9.13
+      - pomegranate==1.1.2
+      - git+https://github.com/AmpliconSuite/CoRAL.git@v3.1.1
+      - git+https://github.com/AmpliconSuite/AmpliconClassifier.git@v2.0.1

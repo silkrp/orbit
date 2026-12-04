@@ -1,61 +1,90 @@
-# semplelab/coral: Usage
+# silkrp/coral: Usage
 
 > _Documentation of pipeline parameters is generated automatically from the pipeline schema and can no longer be found in markdown files._
 
 ## Introduction
 
-<!-- TODO nf-core: Add documentation about anything specific to running your pipeline. For general topics, please point to (and add to) the main nf-core website. -->
+The pipeline runs [CoRAL](https://github.com/AmpliconSuite/CoRAL) v3.1.1 on coordinate-sorted long-read (ONT / PacBio) whole-genome BAMs to reconstruct focal amplifications and ecDNA. It then classifies the resulting amplicons with [AmpliconClassifier](https://github.com/AmpliconSuite/AmpliconClassifier) v2.0.1.
 
 ## Samplesheet input
 
-You will need to create a samplesheet with information about the samples you would like to analyse before running the pipeline. Use this parameter to specify its location. It has to be a comma-separated file with 3 columns, and a header row as shown in the examples below.
+Pass the samplesheet with `--input`. It must be a comma-separated file with a header row.
 
 ```bash
 --input '[path to samplesheet file]'
 ```
 
-### Multiple runs of the same sample
-
-The `sample` identifiers have to be the same when you have re-sequenced the same sample more than once e.g. to increase sequencing depth. The pipeline will concatenate the raw reads before performing any downstream analysis. Below is an example for the same sample sequenced across 3 lanes:
-
 ```csv title="samplesheet.csv"
-sample,fastq_1,fastq_2
-CONTROL_REP1,AEG588A1_S1_L002_R1_001.fastq.gz,AEG588A1_S1_L002_R2_001.fastq.gz
-CONTROL_REP1,AEG588A1_S1_L003_R1_001.fastq.gz,AEG588A1_S1_L003_R2_001.fastq.gz
-CONTROL_REP1,AEG588A1_S1_L004_R1_001.fastq.gz,AEG588A1_S1_L004_R2_001.fastq.gz
+sample,bam,bai,cns
+TUMOUR_1,/data/TUMOUR_1.sorted.bam,/data/TUMOUR_1.sorted.bam.bai,
+TUMOUR_2,/data/TUMOUR_2.sorted.bam,,
+TUMOUR_3,/data/TUMOUR_3.sorted.bam,,/data/TUMOUR_3.cns
 ```
 
-### Full samplesheet
-
-The pipeline will auto-detect whether a sample is single- or paired-end using the information provided in the samplesheet. The samplesheet can have as many columns as you desire, however, there is a strict requirement for the first 3 columns to match those defined in the table below.
-
-A final samplesheet file consisting of both single- and paired-end data may look something like the one below. This is for 6 samples, where `TREATMENT_REP3` has been sequenced twice.
-
-```csv title="samplesheet.csv"
-sample,fastq_1,fastq_2
-CONTROL_REP1,AEG588A1_S1_L002_R1_001.fastq.gz,AEG588A1_S1_L002_R2_001.fastq.gz
-CONTROL_REP2,AEG588A2_S2_L002_R1_001.fastq.gz,AEG588A2_S2_L002_R2_001.fastq.gz
-CONTROL_REP3,AEG588A3_S3_L002_R1_001.fastq.gz,AEG588A3_S3_L002_R2_001.fastq.gz
-TREATMENT_REP1,AEG588A4_S4_L003_R1_001.fastq.gz,
-TREATMENT_REP2,AEG588A5_S5_L003_R1_001.fastq.gz,
-TREATMENT_REP3,AEG588A6_S6_L003_R1_001.fastq.gz,
-TREATMENT_REP3,AEG588A6_S6_L004_R1_001.fastq.gz,
-```
-
-| Column    | Description                                                                                                                                                                            |
-| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `sample`  | Custom sample name. This entry will be identical for multiple sequencing libraries/runs from the same sample. Spaces in sample names are automatically converted to underscores (`_`). |
-| `fastq_1` | Full path to FastQ file for Illumina short reads 1. File has to be gzipped and have the extension ".fastq.gz" or ".fq.gz".                                                             |
-| `fastq_2` | Full path to FastQ file for Illumina short reads 2. File has to be gzipped and have the extension ".fastq.gz" or ".fq.gz".                                                             |
+| Column   | Description |
+| -------- | ----------- |
+| `sample` | Unique sample name with no spaces. It is used as the CoRAL `--output-prefix`, so all output files start with it. Each sample may appear only once. |
+| `bam`    | Coordinate-sorted long-read WGS BAM aligned to `--genome_build`. Extension `.bam`. |
+| `bai`    | Optional BAM index (`.bai` or `.bam.bai`). If you leave it empty, the BAM is indexed with `samtools index`. |
+| `cns`    | Optional genome-wide copy number segments: a CNVkit `.cns` file, or a `.bed` file with absolute CN in the **last** column. If you leave it empty, the pipeline runs `cnvkit.py batch --seq-method wgs --drop-low-coverage` against `--cnvkit_reference`, which mirrors CoRAL's `scripts/call_cnvs.sh`. |
 
 An [example samplesheet](../assets/samplesheet.csv) has been provided with the pipeline.
+
+## Reference data and licences
+
+| Parameter | Default | Notes |
+| --------- | ------- | ----- |
+| `--genome_build` | `hg38` | One of `hg38`, `hg19` or `mm10`. Passed to `coral plot --ref`. Mapped to the AmpliconClassifier `--ref` (`hg38` becomes `GRCh38`). |
+| `--cnvkit_reference` | CoRAL v3.1.1 `reference/hg38full_ref_5k.cnn` (GitHub URL) | For offline clusters, download it once and pass a local path. Supply your own for other builds. |
+| `--centromere_bed` | `assets/GRCh38_centromere.bed` (from CoRAL) | Supply your own for other builds. |
+| `--aa_data_repo` | none | AmpliconArchitect data repo directory. It must contain `GRCh38/`, or the folder for your build. Required unless `--skip_ampliconclassifier`. |
+| `--gurobi_license` | none | Path to `gurobi.lic`. Exported as `GRB_LICENSE_FILE` in the reconstruct task. |
+
+### Choosing a solver
+
+CoRAL extracts cycles by solving a mixed-integer quadratic program.
+
+- `--solver gurobi_direct` (default) is the fastest option and needs a licence.
+  - Named-user academic licences are locked to one host, so they will not work across HPC nodes. Use a WLS (web licence service) or floating licence instead.
+  - WLS needs outbound HTTPS from the compute nodes.
+- `--solver scip` needs no licence and is included in the container. It is slower on large or complex amplicons. If you use it, consider raising `--solver_time_limit` and `--global_time_limit`.
+
+## Main CoRAL options
+
+| Parameter | Default | CoRAL flag |
+| --------- | ------- | ---------- |
+| `--seed_gain` | 6.0 | `seed --gain` |
+| `--seed_min_size` | 100000 | `seed --min-seed-size` |
+| `--seed_max_seg_gap` | 300000 | `seed --max-seg-gap` |
+| `--min_bp_support` | 1.0 | `reconstruct --min-bp-support`. CoRAL recommends a larger value such as 10. |
+| `--cycle_decomp_mode` | `max_weight` | `reconstruct --cycle-decomp-mode` |
+| `--cycle_decomp_alpha` | 0.01 | `reconstruct --cycle-decomp-alpha` |
+| `--solver_time_limit` | 7200 | `reconstruct --solver-time-limit` (seconds) |
+| `--global_time_limit` | 21600 | `reconstruct --global-time-limit` (seconds) |
+| `--output_path_constraints` | `longest` | `reconstruct --output-path-constraints` |
+| `--postprocess_greedy_sol` | false | `reconstruct --postprocess-greedy-sol` |
+| `--plot_with_bam` | false | Pass the BAM to `coral plot` for read-level coverage. This stages the BAM into the plot task. |
+| `--skip_plots` | false | |
+| `--skip_ampliconclassifier` | false | |
+
+To pass any other tool option, set `ext.args` in a custom config. For example, to add AmpliconClassifier's `--no_bfbarchitect`:
+
+```groovy
+process {
+    withName: 'AMPLICONCLASSIFIER' {
+        ext.args = '--bfb_threads 2 --no_bfbarchitect'
+    }
+}
+```
+
+`CORAL_RECONSTRUCT` asks for 6 CPUs, 36 GB and 20 h by default (labels `process_medium` and `process_long`). The CPU count is passed to `--solver-threads`.
 
 ## Running the pipeline
 
 The typical command for running the pipeline is as follows:
 
 ```bash
-nextflow run semplelab/coral --input ./samplesheet.csv --outdir ./results --genome GRCh37 -profile docker
+nextflow run silkrp/coral --input ./samplesheet.csv --outdir ./results --aa_data_repo /refs/aa_data_repo --gurobi_license ~/gurobi.lic -profile docker
 ```
 
 This will launch the pipeline with the `docker` configuration profile. See below for more information about profiles.
@@ -79,7 +108,7 @@ Pipeline settings can be provided in a `yaml` or `json` file via `-params-file <
 The above pipeline run specified with a params file in yaml format:
 
 ```bash
-nextflow run semplelab/coral -profile docker -params-file params.yaml
+nextflow run silkrp/coral -profile docker -params-file params.yaml
 ```
 
 with:
@@ -87,7 +116,7 @@ with:
 ```yaml title="params.yaml"
 input: './samplesheet.csv'
 outdir: './results/'
-genome: 'GRCh37'
+aa_data_repo: '/refs/aa_data_repo'
 <...>
 ```
 
@@ -98,14 +127,14 @@ You can also generate such `YAML`/`JSON` files via [nf-core/launch](https://nf-c
 When you run the above command, Nextflow automatically pulls the pipeline code from GitHub and stores it as a cached version. When running the pipeline after this, it will always use the cached version if available - even if the pipeline has been updated since. To make sure that you're running the latest version of the pipeline, make sure that you regularly update the cached version of the pipeline:
 
 ```bash
-nextflow pull semplelab/coral
+nextflow pull silkrp/coral
 ```
 
 ### Reproducibility
 
 It is a good idea to specify the pipeline version when running the pipeline on your data. This ensures that a specific version of the pipeline code and software are used when you run your pipeline. If you keep using the same tag, you'll be running the same version of the pipeline, even if there have been changes to the code since.
 
-First, go to the [semplelab/coral releases page](https://github.com/semplelab/coral/releases) and find the latest pipeline version - numeric only (eg. `1.3.1`). Then specify this when running the pipeline with `-r` (one hyphen) - eg. `-r 1.3.1`. Of course, you can switch to another version by changing the number after the `-r` flag.
+First, go to the [silkrp/coral releases page](https://github.com/silkrp/coral/releases) and find the latest pipeline version - numeric only (eg. `1.3.1`). Then specify this when running the pipeline with `-r` (one hyphen) - eg. `-r 1.3.1`. Of course, you can switch to another version by changing the number after the `-r` flag.
 
 This version number will be logged in reports when you run the pipeline, so that you'll know what you used when you look back in the future.
 

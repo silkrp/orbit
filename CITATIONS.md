@@ -1,4 +1,4 @@
-# semplelab/coral: Citations
+# silkrp/coral: Citations
 
 ## [nf-core](https://pubmed.ncbi.nlm.nih.gov/32055031/)
 
@@ -10,9 +10,25 @@
 
 ## Pipeline tools
 
+- [CoRAL](https://doi.org/10.1101/gr.279131.124)
 
+  > Zhu K, Jones MG, Luebeck J, Bu X, Yi H, Hung KL, Wong ITL, Zhang S, Mischel PS, Chang HY, Bafna V. CoRAL accurately resolves extrachromosomal DNA genome structures with long-read sequencing. Genome Res. 2024;34(9):1344-1354. doi: 10.1101/gr.279131.124.
 
+- [AmpliconClassifier](https://github.com/AmpliconSuite/AmpliconClassifier)
 
+  > Luebeck J, Ng AWT, Galipeau PC, et al. Extrachromosomal DNA in the cancerous transformation of Barrett's oesophagus. Nature. 2023;616:798-805. doi: 10.1038/s41586-023-05937-5.
+
+- [CNVkit](https://pubmed.ncbi.nlm.nih.gov/27100738/)
+
+  > Talevich E, Shain AH, Botton T, Bastian BC. CNVkit: Genome-Wide Copy Number Detection and Visualization from Targeted DNA Sequencing. PLoS Comput Biol. 2016;12(4):e1004873. doi: 10.1371/journal.pcbi.1004873.
+
+- [SAMtools](https://pubmed.ncbi.nlm.nih.gov/33590861/)
+
+  > Danecek P, Bonfield JK, Liddle J, Marshall J, Ohan V, Pollard MO, Whitwham A, Keane T, McCarthy SA, Davies RM, Li H. Twelve years of SAMtools and BCFtools. Gigascience. 2021;10(2):giab008. doi: 10.1093/gigascience/giab008.
+
+- [Gurobi Optimizer](https://www.gurobi.com) / [SCIP](https://www.scipopt.org)
+
+  > Gurobi Optimization, LLC. Gurobi Optimizer Reference Manual. / The SCIP Optimization Suite (https://www.scipopt.org).
 
 ## Software packaging/containerisation tools
 

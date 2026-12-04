@@ -1,7 +1,7 @@
 {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "$id": "https://raw.githubusercontent.com/semplelab/coral/master/nextflow_schema.json",
-    "title": "semplelab/coral pipeline parameters",
+    "$id": "https://raw.githubusercontent.com/silkrp/coral/master/nextflow_schema.json",
+    "title": "silkrp/coral pipeline parameters",
     "description": "A pipeline to run the coral ecDNA prediction algorithm.",
     "type": "object",
     "$defs": {
@@ -10,7 +10,10 @@
             "type": "object",
             "fa_icon": "fas fa-terminal",
             "description": "Define where the pipeline should find input data and save output data.",
-            "required": ["input", "outdir"],
+            "required": [
+                "input",
+                "outdir"
+            ],
             "properties": {
                 "input": {
                     "type": "string",
@@ -19,8 +22,8 @@
                     "schema": "assets/schema_input.json",
                     "mimetype": "text/csv",
                     "pattern": "^\\S+\\.csv$",
-                    "description": "Path to comma-separated file containing information about the samples in the experiment.",
-                    "help_text": "You will need to create a design file with information about the samples in your experiment before running the pipeline. Use this parameter to specify its location. It has to be a comma-separated file with 3 columns, and a header row.",
+                    "description": "Path to comma-separated file with columns sample, bam and optional bai, cns.",
+                    "help_text": "CSV with a header row: `sample,bam,bai,cns`. `bam` must be a coordinate-sorted long-read (ONT/PacBio) WGS BAM. `bai` is optional (the pipeline indexes BAMs without one). `cns` is optional pre-computed copy number segments (CNVkit `.cns`, or `.bed` with absolute CN in the last column); when absent CNVkit is run. See [usage docs](https://github.com/silkrp/coral/blob/master/docs/usage.md#samplesheet-input).",
                     "fa_icon": "fas fa-file-csv"
                 },
                 "outdir": {
@@ -38,42 +41,153 @@
                 }
             }
         },
-        "reference_genome_options": {
-            "title": "Reference genome options",
+        "reference_options": {
+            "title": "Reference options",
             "type": "object",
             "fa_icon": "fas fa-dna",
-            "description": "Reference genome related files and options required for the workflow.",
+            "description": "Reference files for copy number calling, seeding, plotting and classification.",
             "properties": {
-                "genome": {
+                "genome_build": {
                     "type": "string",
-                    "description": "Name of iGenomes reference.",
+                    "default": "hg38",
+                    "enum": [
+                        "hg38",
+                        "hg19",
+                        "mm10"
+                    ],
                     "fa_icon": "fas fa-book",
-                    "help_text": "If using a reference genome configured in the pipeline using iGenomes, use this parameter to give the ID for the reference. This is then used to build the full paths for all required reference genome files e.g. `--genome GRCh38`. \n\nSee the [nf-core website docs](https://nf-co.re/usage/reference_genomes) for more details."
+                    "description": "Genome build the BAMs are aligned to.",
+                    "help_text": "Passed to `coral plot --ref` and mapped to the AmpliconClassifier `--ref` (hg38 -> GRCh38). The default CNVkit reference and centromere BED are hg38/GRCh38 only: supply matching `--cnvkit_reference` and `--centromere_bed` for other builds."
                 },
-                "fasta": {
+                "cnvkit_reference": {
+                    "type": "string",
+                    "format": "file-path",
+                    "pattern": "^\\S+\\.cnn$",
+                    "fa_icon": "far fa-file",
+                    "default": "https://raw.githubusercontent.com/AmpliconSuite/CoRAL/v3.1.1/reference/hg38full_ref_5k.cnn",
+                    "description": "CNVkit reference (.cnn) used by `cnvkit.py batch`.",
+                    "help_text": "Defaults to the hg38 5 kb copy-number reference shipped with CoRAL v3.1.1. Ignored for samples with a `cns` column."
+                },
+                "centromere_bed": {
                     "type": "string",
                     "format": "file-path",
                     "exists": true,
-                    "mimetype": "text/plain",
-                    "pattern": "^\\S+\\.fn?a(sta)?(\\.gz)?$",
-                    "description": "Path to FASTA genome file.",
-                    "help_text": "This parameter is *mandatory* if `--genome` is not specified. If you don't have a BWA index available this will be generated for you automatically. Combine with `--save_reference` to save BWA index for future runs.",
-                    "fa_icon": "far fa-file-code"
+                    "fa_icon": "far fa-file",
+                    "description": "Centromere BED (chr, start, end) for `coral seed --centromere-file`. Defaults to the GRCh38 file bundled with CoRAL (assets/GRCh38_centromere.bed)."
+                }
+            }
+        },
+        "coral_options": {
+            "title": "CoRAL options",
+            "type": "object",
+            "fa_icon": "fas fa-circle-notch",
+            "description": "Options for CoRAL seed and reconstruct.",
+            "properties": {
+                "seed_gain": {
+                    "type": "number",
+                    "default": 6.0,
+                    "description": "Minimum CN for a segment to be a seed (`coral seed --gain`)."
                 },
-                "igenomes_ignore": {
+                "seed_min_size": {
+                    "type": "integer",
+                    "default": 100000,
+                    "description": "Minimum seed size in bp (`coral seed --min-seed-size`)."
+                },
+                "seed_max_seg_gap": {
+                    "type": "integer",
+                    "default": 300000,
+                    "description": "Maximum gap in bp to merge neighbouring seed segments (`coral seed --max-seg-gap`)."
+                },
+                "solver": {
+                    "type": "string",
+                    "default": "gurobi_direct",
+                    "enum": [
+                        "gurobi_direct",
+                        "scip"
+                    ],
+                    "description": "Solver for cycle extraction.",
+                    "help_text": "`gurobi_direct` needs a Gurobi licence (see `--gurobi_license`). `scip` is open-source and bundled in the container but slower on large amplicons."
+                },
+                "gurobi_license": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "description": "Path to a gurobi.lic file, exported as GRB_LICENSE_FILE in the reconstruct task.",
+                    "fa_icon": "fas fa-key"
+                },
+                "min_bp_support": {
+                    "type": "number",
+                    "default": 1.0,
+                    "description": "Ignore breakpoints with less than min_bp_support * normal coverage long-read support.",
+                    "help_text": "CoRAL's authors recommend larger values (e.g. 10) for a cleaner breakpoint graph dominated by the main ecDNA cycle(s)."
+                },
+                "cycle_decomp_mode": {
+                    "type": "string",
+                    "default": "max_weight",
+                    "enum": [
+                        "max_weight",
+                        "min_cycles"
+                    ],
+                    "description": "Cycle decomposition strategy."
+                },
+                "cycle_decomp_alpha": {
+                    "type": "number",
+                    "default": 0.01,
+                    "minimum": 0,
+                    "maximum": 1,
+                    "description": "Weight balancing CN vs path constraints in greedy cycle extraction."
+                },
+                "solver_time_limit": {
+                    "type": "integer",
+                    "default": 7200,
+                    "description": "Time limit (s) for a single solver run."
+                },
+                "global_time_limit": {
+                    "type": "integer",
+                    "default": 21600,
+                    "description": "Time limit (s) for all cycle extraction in a sample."
+                },
+                "output_path_constraints": {
+                    "type": "string",
+                    "default": "longest",
+                    "enum": [
+                        "longest",
+                        "all",
+                        "none"
+                    ],
+                    "description": "Which long-read path constraints to write to graph/cycles files."
+                },
+                "postprocess_greedy_sol": {
                     "type": "boolean",
-                    "description": "Do not load the iGenomes reference config.",
-                    "fa_icon": "fas fa-ban",
-                    "hidden": true,
-                    "help_text": "Do not load `igenomes.config` when running the pipeline. You may choose this option if you observe clashes between custom parameters and those supplied in `igenomes.config`."
+                    "description": "Post-process greedy cycle solutions with the full quadratic program."
                 },
-                "igenomes_base": {
+                "skip_plots": {
+                    "type": "boolean",
+                    "description": "Skip `coral plot`."
+                },
+                "plot_with_bam": {
+                    "type": "boolean",
+                    "description": "Pass the BAM to `coral plot` to draw read-level coverage (otherwise coverage from the graph file is used)."
+                }
+            }
+        },
+        "ampliconclassifier_options": {
+            "title": "AmpliconClassifier options",
+            "type": "object",
+            "fa_icon": "fas fa-tags",
+            "description": "Classify reconstructed amplicons as ecDNA, BFB, complex non-cyclic or linear.",
+            "properties": {
+                "aa_data_repo": {
                     "type": "string",
                     "format": "directory-path",
-                    "description": "The base path to the igenomes reference files",
-                    "fa_icon": "fas fa-ban",
-                    "hidden": true,
-                    "default": "s3://ngi-igenomes/igenomes/"
+                    "exists": true,
+                    "fa_icon": "fas fa-folder-open",
+                    "description": "AmpliconArchitect data repository (directory containing e.g. GRCh38/). Required unless --skip_ampliconclassifier.",
+                    "help_text": "Download with `wget https://refs.ampliconrepository.org/data/module_support_files/AmpliconArchitect/GRCh38.tar.gz && tar -xzf GRCh38.tar.gz -C <aa_data_repo>`. Use the plain build, not `_indexed`."
+                },
+                "skip_ampliconclassifier": {
+                    "type": "boolean",
+                    "description": "Skip AmpliconClassifier."
                 }
             }
         },
@@ -144,7 +258,14 @@
                     "description": "Method used to save pipeline results to output directory.",
                     "help_text": "The Nextflow `publishDir` option specifies which intermediate files should be saved to the output directory. This option tells the pipeline what method should be used to move these files. See [Nextflow docs](https://www.nextflow.io/docs/latest/process.html#publishdir) for details.",
                     "fa_icon": "fas fa-copy",
-                    "enum": ["symlink", "rellink", "link", "copy", "copyNoFollow", "move"],
+                    "enum": [
+                        "symlink",
+                        "rellink",
+                        "link",
+                        "copy",
+                        "copyNoFollow",
+                        "move"
+                    ],
                     "hidden": true
                 },
                 "email_on_fail": {
@@ -193,6 +314,35 @@
                     "fa_icon": "far calendar",
                     "description": "Suffix to add to the trace report filename. Default is the date and time in the format yyyy-MM-dd_HH-mm-ss.",
                     "hidden": true
+                },
+                "coral_container": {
+                    "type": "string",
+                    "default": "quay.io/silkrp/coral:3.1.1",
+                    "hidden": true,
+                    "description": "Container image with CoRAL, CNVkit, samtools, SCIP and AmpliconClassifier (built from containers/coral/Dockerfile)."
+                },
+                "genome": {
+                    "type": "string",
+                    "description": "Name of iGenomes reference.",
+                    "fa_icon": "fas fa-book",
+                    "help_text": "If using a reference genome configured in the pipeline using iGenomes, use this parameter to give the ID for the reference. This is then used to build the full paths for all required reference genome files e.g. `--genome GRCh38`. \n\nSee the [nf-core website docs](https://nf-co.re/usage/reference_genomes) for more details.",
+                    "hidden": true
+                },
+                "igenomes_ignore": {
+                    "type": "boolean",
+                    "description": "Do not load the iGenomes reference config.",
+                    "fa_icon": "fas fa-ban",
+                    "hidden": true,
+                    "help_text": "Do not load `igenomes.config` when running the pipeline. You may choose this option if you observe clashes between custom parameters and those supplied in `igenomes.config`.",
+                    "default": true
+                },
+                "igenomes_base": {
+                    "type": "string",
+                    "format": "directory-path",
+                    "description": "The base path to the igenomes reference files",
+                    "fa_icon": "fas fa-ban",
+                    "hidden": true,
+                    "default": "s3://ngi-igenomes/igenomes/"
                 }
             }
         }
@@ -202,7 +352,13 @@
             "$ref": "#/$defs/input_output_options"
         },
         {
-            "$ref": "#/$defs/reference_genome_options"
+            "$ref": "#/$defs/reference_options"
+        },
+        {
+            "$ref": "#/$defs/coral_options"
+        },
+        {
+            "$ref": "#/$defs/ampliconclassifier_options"
         },
         {
             "$ref": "#/$defs/institutional_config_options"

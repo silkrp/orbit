@@ -1,23 +1,113 @@
-# semplelab/coral: Output
+# silkrp/coral: Output
 
 ## Introduction
 
-This document describes the output produced by the pipeline.
+This document describes the output produced by the pipeline. Results are organised per sample under `<outdir>/<sample>/`, with cohort-level tables in `<outdir>/summary/`.
 
-The directories listed below will be created in the results directory after the pipeline has finished. All paths are relative to the top-level results directory.
+```
+<outdir>/
+├── <sample>/
+│   ├── cnvkit/                 # only when CNVkit was run for this sample
+│   ├── coral_seed/
+│   ├── coral_reconstruct/
+│   ├── coral_cycles_bed/
+│   ├── coral_plots/
+│   └── ampliconclassifier/
+├── summary/
+└── pipeline_info/
+```
 
-<!-- TODO nf-core: Write this documentation describing your workflow's output -->
+Samples whose copy number profile has no seed interval (no segment with CN >= `--seed_gain` spanning >= `--seed_min_size`) stop after `coral_seed`, and the log shows a warning for them. Samples whose reconstruction produced no cycles are not passed to AmpliconClassifier.
 
 ## Pipeline overview
 
-The pipeline is built using [Nextflow](https://www.nextflow.io/) and processes data using the following steps:
+- [CNVkit](#cnvkit) - genome-wide copy number
+- [CoRAL seed](#coral-seed) - seed amplified intervals
+- [CoRAL reconstruct](#coral-reconstruct) - breakpoint graphs and cycles
+- [CoRAL cycle2bed](#coral-cycle2bed) - cycles as BED
+- [CoRAL plot](#coral-plot) - amplicon plots
+- [AmpliconClassifier](#ampliconclassifier) - ecDNA / BFB / complex / linear calls
+- [Pipeline information](#pipeline-information)
 
+### CNVkit
 
-- [Pipeline information](#pipeline-information) - Report metrics generated during the workflow execution
+<details markdown="1">
+<summary>Output files</summary>
 
+- `<sample>/cnvkit/`
+  - `<sample>.cns`: segmented log2 copy ratios. This file is passed to CoRAL.
+  - `<sample>.cnr`: bin-level copy ratios.
+  - `<sample>.call.cns`: segments with integer copy number calls.
+  - `<sample>-scatter.png`, `<sample>-diagram.pdf`: genome-wide plots.
 
+</details>
 
+### CoRAL seed
 
+<details markdown="1">
+<summary>Output files</summary>
+
+- `<sample>/coral_seed/`
+  - `<sample>_CNV_SEEDS.bed`: seed amplification intervals used by `reconstruct`.
+  - `<sample>_CNV_CALLS.bed`: all CN segments with absolute copy number (used by AmpliconRepository for CN plots).
+
+</details>
+
+### CoRAL reconstruct
+
+<details markdown="1">
+<summary>Output files</summary>
+
+- `<sample>/coral_reconstruct/`
+  - `<sample>_amplicon<N>_graph.txt`: breakpoint graph for each amplicon, in AmpliconArchitect format. It holds sequence, concordant and discordant edges with predicted CN, plus path constraints and amplicon intervals.
+  - `<sample>_amplicon<N>_cycles.txt`: reconstructed cycles and paths with copy counts.
+  - `<sample>_summary.txt`: per-amplicon summary.
+  - `<sample>_reconstruct.log`: CoRAL log.
+  - `<sample>_amplicon<N>_model.lp` / `.log`, `models/`: solver models and logs, for diagnostics only.
+
+</details>
+
+These files are interchangeable with AmpliconArchitect output, so they can be used directly with `coral cycle`, `coral plot` and AmpliconClassifier.
+
+### CoRAL cycle2bed
+
+<details markdown="1">
+<summary>Output files</summary>
+
+- `<sample>/coral_cycles_bed/<sample>_amplicon<N>_cycles.bed`: one row per cycle segment. Columns: `chr, start, end, orientation, cycle_id, iscyclic, weight`.
+
+</details>
+
+### CoRAL plot
+
+<details markdown="1">
+<summary>Output files</summary>
+
+- `<sample>/coral_plots/`
+  - `<sample>_amplicon<N>_graph.{png,pdf}`: breakpoint graph with a coverage track. Coverage comes from the BAM when `--plot_with_bam` is set, otherwise from the graph file.
+  - `<sample>_amplicon<N>_cycles.{png,pdf}`: reconstructed cycles and paths.
+  - Legend figures for the graph plots.
+
+</details>
+
+### AmpliconClassifier
+
+<details markdown="1">
+<summary>Output files</summary>
+
+- `<sample>/ampliconclassifier/`
+  - `<sample>_amplicon_classification_profiles.tsv`: **the main result**. For each amplicon it gives `amplicon_decomposition_class` and the `ecDNA+`, `BFB+` and `FAN+` flags.
+  - `<sample>_result_table.tsv` / `_result_data.json`: summary table per focal amplification, in the format AmpliconRepository uses.
+  - `<sample>_gene_list.tsv`, `<sample>_lncRNA_list.tsv`: genes on each feature.
+  - `<sample>_feature_basic_properties.tsv`, `_feature_complexity.tsv`, `_ecDNA_counts.tsv`, `_ecDNA_context_calls.tsv`, `_feature_similarity_scores.tsv`, `_fan_calls.tsv`
+  - `<sample>_classification_bed_files/`, `<sample>_SV_summaries/`, `<sample>_annotated_cycles_files/`
+  - `<sample>.log`
+
+- `summary/`
+  - `all_samples_amplicon_classification_profiles.tsv`: classification profiles merged across all samples.
+  - `all_samples_result_table.tsv`: result tables merged across all samples.
+
+</details>
 
 ### Pipeline information
 
@@ -26,9 +116,9 @@ The pipeline is built using [Nextflow](https://www.nextflow.io/) and processes d
 
 - `pipeline_info/`
   - Reports generated by Nextflow: `execution_report.html`, `execution_timeline.html`, `execution_trace.txt` and `pipeline_dag.dot`/`pipeline_dag.svg`.
-  - Reports generated by the pipeline: `pipeline_report.html`, `pipeline_report.txt` and `software_versions.yml`. The `pipeline_report*` files will only be present if the `--email` / `--email_on_fail` parameter's are used when running the pipeline.
   - Reformatted samplesheet files used as input to the pipeline: `samplesheet.valid.csv`.
   - Parameters used by the pipeline run: `params.json`.
+  - `coral_software_versions.yml`: versions of all tools used.
 
 </details>
 

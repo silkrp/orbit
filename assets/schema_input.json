@@ -1,7 +1,7 @@
 {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "$id": "https://raw.githubusercontent.com/semplelab/coral/master/assets/schema_input.json",
-    "title": "semplelab/coral pipeline - params.input schema",
+    "$id": "https://raw.githubusercontent.com/silkrp/coral/master/assets/schema_input.json",
+    "title": "silkrp/coral pipeline - params.input schema",
     "description": "Schema for the file provided with params.input",
     "type": "array",
     "items": {
@@ -13,21 +13,29 @@
                 "errorMessage": "Sample name must be provided and cannot contain spaces",
                 "meta": ["id"]
             },
-            "fastq_1": {
+            "bam": {
                 "type": "string",
                 "format": "file-path",
                 "exists": true,
-                "pattern": "^\\S+\\.f(ast)?q\\.gz$",
-                "errorMessage": "FastQ file for reads 1 must be provided, cannot contain spaces and must have extension '.fq.gz' or '.fastq.gz'"
+                "pattern": "^\\S+\\.bam$",
+                "errorMessage": "Coordinate-sorted long-read BAM file must be provided, cannot contain spaces and must have extension '.bam'"
             },
-            "fastq_2": {
+            "bai": {
                 "type": "string",
                 "format": "file-path",
                 "exists": true,
-                "pattern": "^\\S+\\.f(ast)?q\\.gz$",
-                "errorMessage": "FastQ file for reads 2 cannot contain spaces and must have extension '.fq.gz' or '.fastq.gz'"
+                "pattern": "^\\S+\\.(bam\\.)?bai$",
+                "errorMessage": "BAM index cannot contain spaces and must have extension '.bai' or '.bam.bai'. Leave empty to have the pipeline index the BAM."
+            },
+            "cns": {
+                "type": "string",
+                "format": "file-path",
+                "exists": true,
+                "pattern": "^\\S+\\.(cns|bed)$",
+                "errorMessage": "Optional pre-computed copy number segments must have extension '.cns' (CNVkit) or '.bed' (last column = absolute CN). Leave empty to run CNVkit."
             }
         },
-        "required": ["sample", "fastq_1"]
-    }
+        "required": ["sample", "bam"]
+    },
+    "uniqueEntries": ["sample"]
 }
