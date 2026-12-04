@@ -91,8 +91,8 @@ CoRAL 3.1.1 and AmpliconClassifier 2.x are not available from Bioconda or BioCon
 Build the image and push it to your registry:
 
 ```bash
-docker build --platform linux/amd64 -t docker.io/rpsilk/coral:3.1.1 containers/coral
-docker push docker.io/rpsilk/coral:3.1.1
+docker build --platform linux/amd64 -t quay.io/silkrp/coral:3.1.1 containers/coral
+docker push quay.io/silkrp/coral:3.1.1
 ```
 
 To use an image stored somewhere else, pass `--coral_container <image>`.
