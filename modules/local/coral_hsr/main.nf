@@ -36,7 +36,9 @@ process CORAL_HSR {
     fi
 
     if [ \$(grep -vc '^#' ${prefix}_ecdna_cycles.bed) -gt 0 ]; then
-        coral hsr \\
+        # bin/coral_hsr.py = `coral hsr` with a fix for CoRAL 3.1.1's plot crashing
+        # on BAM headers that contain chrM (see the script for details)
+        coral_hsr.py \\
             --lr-bam ${bam} \\
             --cn-seg ${cns} \\
             --cycles ${prefix}_ecdna_cycles.bed \\
