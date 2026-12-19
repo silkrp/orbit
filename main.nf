@@ -1,9 +1,9 @@
 #!/usr/bin/env nextflow
 /*
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-    silkrp/coral
+    silkrp/orbit
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-    Github : https://github.com/silkrp/coral
+    Github : https://github.com/silkrp/orbit
 ----------------------------------------------------------------------------------------
 */
 
@@ -13,9 +13,9 @@
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 */
 
-include { CORAL  } from './workflows/coral'
-include { PIPELINE_INITIALISATION } from './subworkflows/local/utils_nfcore_coral_pipeline'
-include { PIPELINE_COMPLETION     } from './subworkflows/local/utils_nfcore_coral_pipeline'
+include { ORBIT } from './workflows/orbit'
+include { PIPELINE_INITIALISATION } from './subworkflows/local/utils_nfcore_orbit_pipeline'
+include { PIPELINE_COMPLETION     } from './subworkflows/local/utils_nfcore_orbit_pipeline'
 
 /*
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -26,7 +26,7 @@ include { PIPELINE_COMPLETION     } from './subworkflows/local/utils_nfcore_cora
 //
 // WORKFLOW: Run main analysis pipeline depending on type of input
 //
-workflow SILKRP_CORAL {
+workflow SILKRP_ORBIT {
 
     take:
     samplesheet // channel: samplesheet read in from --input
@@ -36,7 +36,7 @@ workflow SILKRP_CORAL {
     //
     // WORKFLOW: Run pipeline
     //
-    CORAL (
+    ORBIT (
         samplesheet
     )
 }
@@ -64,7 +64,7 @@ workflow {
     //
     // WORKFLOW: Run main workflow
     //
-    SILKRP_CORAL (
+    SILKRP_ORBIT (
         PIPELINE_INITIALISATION.out.samplesheet
     )
     //

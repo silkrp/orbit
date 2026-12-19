@@ -1,8 +1,8 @@
 {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "$id": "https://raw.githubusercontent.com/silkrp/coral/master/nextflow_schema.json",
-    "title": "silkrp/coral pipeline parameters",
-    "description": "A pipeline to run the coral ecDNA prediction algorithm.",
+    "$id": "https://raw.githubusercontent.com/silkrp/orbit/master/nextflow_schema.json",
+    "title": "silkrp/orbit pipeline parameters",
+    "description": "Reconstruct focal amplifications and ecDNA from whole-genome sequencing (CoRAL for long reads).",
     "type": "object",
     "$defs": {
         "input_output_options": {
@@ -23,7 +23,7 @@
                     "mimetype": "text/csv",
                     "pattern": "^\\S+\\.csv$",
                     "description": "Path to comma-separated file with columns sample, bam and optional bai, cns.",
-                    "help_text": "CSV with a header row: `sample,bam,bai,cns`. `bam` must be a coordinate-sorted long-read (ONT/PacBio) WGS BAM. `bai` is optional (the pipeline indexes BAMs without one). `cns` is optional pre-computed copy number segments (CNVkit `.cns`, or `.bed` with absolute CN in the last column); when absent CNVkit is run. See [usage docs](https://github.com/silkrp/coral/blob/master/docs/usage.md#samplesheet-input).",
+                    "help_text": "CSV with a header row: `sample,bam,bai,cns`. `bam` must be a coordinate-sorted long-read (ONT/PacBio) WGS BAM. `bai` is optional (the pipeline indexes BAMs without one). `cns` is optional pre-computed copy number segments (CNVkit `.cns`, or `.bed` with absolute CN in the last column); when absent CNVkit is run. See [usage docs](https://github.com/silkrp/orbit/blob/master/docs/usage.md#samplesheet-input).",
                     "fa_icon": "fas fa-file-csv"
                 },
                 "outdir": {
@@ -201,12 +201,12 @@
                     "format": "directory-path",
                     "exists": true,
                     "fa_icon": "fas fa-folder-open",
-                    "description": "AmpliconArchitect data repository (directory containing e.g. GRCh38/). Required unless --skip_ampliconclassifier.",
+                    "description": "AmpliconArchitect data repository (directory containing e.g. GRCh38/). Required for short-read samples, and for long-read samples unless --skip_ampliconclassifier.",
                     "help_text": "Download with `wget https://refs.ampliconrepository.org/data/module_support_files/AmpliconArchitect/GRCh38.tar.gz && tar -xzf GRCh38.tar.gz -C <aa_data_repo>`. Use the plain build, not `_indexed`."
                 },
                 "skip_ampliconclassifier": {
                     "type": "boolean",
-                    "description": "Skip AmpliconClassifier."
+                    "description": "Skip AmpliconClassifier (long reads: the AMPLICONCLASSIFIER step; short reads: AmpliconSuite's --run_AC)."
                 }
             }
         },
@@ -364,6 +364,30 @@
                     "default": "s3://ngi-igenomes/igenomes/"
                 }
             }
+        },
+        "ampliconsuite_options": {
+            "title": "AmpliconSuite options (short reads)",
+            "type": "object",
+            "fa_icon": "fas fa-circle-notch",
+            "description": "Options for short-read samples (platform 'short'), run with AmpliconSuite-pipeline (AmpliconArchitect + AmpliconClassifier). Leave empty for AmpliconSuite's defaults.",
+            "properties": {
+                "aa_cngain": {
+                    "type": "number",
+                    "fa_icon": "fas fa-arrow-up",
+                    "description": "Minimum copy number for a seed region (AmpliconSuite --cngain; its default is 4.5)."
+                },
+                "aa_cnsize_min": {
+                    "type": "integer",
+                    "fa_icon": "fas fa-ruler",
+                    "description": "Minimum seed region size in bp (AmpliconSuite --cnsize_min; its default is 50000)."
+                },
+                "aa_downsample": {
+                    "type": "number",
+                    "fa_icon": "fas fa-compress",
+                    "description": "AmpliconArchitect downsampling target coverage (AmpliconSuite --downsample; its default is 10).",
+                    "help_text": "AmpliconArchitect downsamples to this coverage for speed. Use a larger value (e.g. 20-30) or -1 (no downsampling) for higher sensitivity on deep samples."
+                }
+            }
         }
     },
     "allOf": [
@@ -378,6 +402,9 @@
         },
         {
             "$ref": "#/$defs/ampliconclassifier_options"
+        },
+        {
+            "$ref": "#/$defs/ampliconsuite_options"
         },
         {
             "$ref": "#/$defs/institutional_config_options"

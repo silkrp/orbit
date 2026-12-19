@@ -1,32 +1,45 @@
-# silkrp/coral
+# silkrp/orbit
 
-[![GitHub Actions CI Status](https://github.com/silkrp/coral/actions/workflows/ci.yml/badge.svg)](https://github.com/silkrp/coral/actions/workflows/ci.yml)
-[![GitHub Actions Linting Status](https://github.com/silkrp/coral/actions/workflows/linting.yml/badge.svg)](https://github.com/silkrp/coral/actions/workflows/linting.yml)[![Cite with Zenodo](http://img.shields.io/badge/DOI-10.5281/zenodo.XXXXXXX-1073c8?labelColor=000000)](https://doi.org/10.5281/zenodo.XXXXXXX)
+[![GitHub Actions CI Status](https://github.com/silkrp/orbit/actions/workflows/ci.yml/badge.svg)](https://github.com/silkrp/orbit/actions/workflows/ci.yml)
+[![GitHub Actions Linting Status](https://github.com/silkrp/orbit/actions/workflows/linting.yml/badge.svg)](https://github.com/silkrp/orbit/actions/workflows/linting.yml)[![Cite with Zenodo](http://img.shields.io/badge/DOI-10.5281/zenodo.XXXXXXX-1073c8?labelColor=000000)](https://doi.org/10.5281/zenodo.XXXXXXX)
 [![nf-test](https://img.shields.io/badge/unit_tests-nf--test-337ab7.svg)](https://www.nf-test.com)
 
 [![Nextflow](https://img.shields.io/badge/nextflow%20DSL2-%E2%89%A524.04.2-23aa62.svg)](https://www.nextflow.io/)
 [![run with conda](http://img.shields.io/badge/run%20with-conda-3EB049?labelColor=000000&logo=anaconda)](https://docs.conda.io/en/latest/)
 [![run with docker](https://img.shields.io/badge/run%20with-docker-0db7ed?labelColor=000000&logo=docker)](https://www.docker.com/)
 [![run with singularity](https://img.shields.io/badge/run%20with-singularity-1d355c.svg?labelColor=000000)](https://sylabs.io/docs/)
-[![Launch on Seqera Platform](https://img.shields.io/badge/Launch%20%F0%9F%9A%80-Seqera%20Platform-%234256e7)](https://cloud.seqera.io/launch?pipeline=https://github.com/silkrp/coral)
+[![Launch on Seqera Platform](https://img.shields.io/badge/Launch%20%F0%9F%9A%80-Seqera%20Platform-%234256e7)](https://cloud.seqera.io/launch?pipeline=https://github.com/silkrp/orbit)
 
 ## Introduction
 
-**silkrp/coral** reconstructs focal amplifications and extrachromosomal DNA (ecDNA) from long-read (ONT / PacBio) whole-genome sequencing using [CoRAL](https://github.com/AmpliconSuite/CoRAL) v3.1.1, then classifies each amplicon (ecDNA, BFB, complex non-cyclic, linear) with [AmpliconClassifier](https://github.com/AmpliconSuite/AmpliconClassifier) v2.0.1.
+**silkrp/orbit** reconstructs focal amplifications and extrachromosomal DNA (ecDNA) from whole-genome sequencing, and classifies each amplicon (ecDNA, BFB, complex non-cyclic, linear) with [AmpliconClassifier](https://github.com/AmpliconSuite/AmpliconClassifier). The `platform` column in the samplesheet picks the method for each sample:
+
+- **Long reads** (ONT / PacBio): [CoRAL](https://github.com/AmpliconSuite/CoRAL) v3.1.1, then AmpliconClassifier v2.0.1.
+- **Short reads** (Illumina): [AmpliconSuite-pipeline](https://github.com/AmpliconSuite/AmpliconSuite-pipeline) v1.6.2, which runs [AmpliconArchitect](https://github.com/AmpliconSuite/AmpliconArchitect) and AmpliconClassifier.
+
+You can mix long- and short-read samples in one run.
 
 > [!IMPORTANT]
-> CoRAL only works on long-read **whole-genome** data, not targeted sequencing. Its authors recommend at least 10x coverage.
+> Both methods need **whole-genome** data, not targeted sequencing. CoRAL's authors recommend at least 10x coverage for long reads.
 
-For each sample the pipeline runs:
+All samples first have their BAM indexed if no `.bai` was given ([`samtools index`](http://www.htslib.org/doc/samtools-index.html)).
 
-1. Index the BAM if no `.bai` was given ([`samtools index`](http://www.htslib.org/doc/samtools-index.html)).
-2. Call genome-wide copy number ([`CNVkit batch`](https://cnvkit.readthedocs.io/)), using CoRAL's hg38 5 kb reference. This step is skipped when you supply a `cns` file.
-3. Find seed amplified intervals (`coral seed`).
-4. Build the breakpoint graph and extract cycles (`coral reconstruct`).
-5. Convert cycles to BED (`coral cycle2bed`).
-6. Plot each amplicon's graph and cycles (`coral plot`), and plot genome-wide copy number from CNVkit (`coral plot_cn`).
-7. Look for candidate sites where the ecDNA has integrated into a chromosome (`coral hsr`, experimental).
-8. Classify the amplicons ([`AmpliconClassifier`](https://github.com/AmpliconSuite/AmpliconClassifier)), and merge the classification tables across samples.
+For each **long-read** sample the pipeline runs:
+
+1. Call genome-wide copy number ([`CNVkit batch`](https://cnvkit.readthedocs.io/)), using CoRAL's hg38 5 kb reference. This step is skipped when you supply a `cns` file.
+2. Find seed amplified intervals (`coral seed`).
+3. Build the breakpoint graph and extract cycles (`coral reconstruct`).
+4. Convert cycles to BED (`coral cycle2bed`).
+5. Plot each amplicon's graph and cycles (`coral plot`), and plot genome-wide copy number from CNVkit (`coral plot_cn`).
+6. Look for candidate sites where the ecDNA has integrated into a chromosome (`coral hsr`, experimental).
+7. Classify the amplicons ([`AmpliconClassifier`](https://github.com/AmpliconSuite/AmpliconClassifier)), and merge the classification tables across samples.
+
+For each **short-read** sample the pipeline runs `AmpliconSuite-pipeline.py`, which:
+
+1. Calls copy number with CNVkit. This step is skipped when you supply a CNV BED in the `cns` column (for example PURPLE or ASCAT output).
+2. Selects and filters seed amplified regions.
+3. Reconstructs the amplicons with AmpliconArchitect.
+4. Classifies them with AmpliconClassifier (skipped with `--skip_ampliconclassifier`). The classification tables are merged across short-read samples.
 
 ## Usage
 
@@ -38,22 +51,24 @@ For each sample the pipeline runs:
 `samplesheet.csv`:
 
 ```csv
-sample,bam,bai,cns
-TUMOUR_1,/data/TUMOUR_1.sorted.bam,/data/TUMOUR_1.sorted.bam.bai,
-TUMOUR_2,/data/TUMOUR_2.sorted.bam,,
-TUMOUR_3,/data/TUMOUR_3.sorted.bam,,/data/TUMOUR_3.cns
+sample,bam,bai,cns,platform
+TUMOUR_1,/data/TUMOUR_1.sorted.bam,/data/TUMOUR_1.sorted.bam.bai,,long
+TUMOUR_2,/data/TUMOUR_2.sorted.bam,,,long
+TUMOUR_3,/data/TUMOUR_3.sorted.bam,,/data/TUMOUR_3.cns,long
+TUMOUR_1,/data/TUMOUR_1.illumina.markdups.bam,,/data/TUMOUR_1.purple.cnv.bed,short
 ```
 
 | Column   | Required | Description |
 | -------- | -------- | ----------- |
 | `sample` | yes | Unique sample ID (no spaces). Output files are prefixed with it. |
-| `bam`    | yes | Coordinate-sorted long-read WGS BAM. |
+| `bam`    | yes | Coordinate-sorted WGS BAM. |
 | `bai`    | no  | BAM index. If you leave it empty, the pipeline indexes the BAM itself. |
-| `cns`    | no  | Pre-computed copy number segments: a CNVkit `.cns` file, or a `.bed` file with absolute CN in the last column. If you leave it empty, the pipeline runs CNVkit. |
+| `cns`    | no  | Pre-computed copy number. Long reads: a CNVkit `.cns` file, or a `.bed` file with absolute CN in the last column. Short reads: passed to AmpliconSuite as `--cnv_bed` (a `.bed` with `chrom start end name CN`, or a CNVkit `.cns`). If you leave it empty, the pipeline runs CNVkit. |
+| `platform` | no | `long` (CoRAL, the default) or `short` (AmpliconSuite). The same sample ID can appear once per platform. |
 
 ### 2. Reference data
 
-- **AmpliconArchitect data repo** for AmpliconClassifier. Download it once:
+- **AmpliconArchitect data repo**, needed for short-read samples and for AmpliconClassifier. Download it once:
 
   ```bash
   mkdir -p /refs/aa_data_repo
@@ -61,9 +76,9 @@ TUMOUR_3,/data/TUMOUR_3.sorted.bam,,/data/TUMOUR_3.cns
   tar -xzf GRCh38.tar.gz -C /refs/aa_data_repo
   ```
 
-  Use the plain build, not the `_indexed` one. You can skip classification with `--skip_ampliconclassifier`.
+  Use the plain build, not the `_indexed` one. For long-read-only runs you can skip classification with `--skip_ampliconclassifier`. Short-read samples always need the data repo.
 
-- **Gurobi licence**, needed for the default `--solver gurobi_direct`. Pass your `gurobi.lic` with `--gurobi_license`.
+- **Gurobi licence** (long reads only), needed for the default `--solver gurobi_direct`. Pass your `gurobi.lic` with `--gurobi_license`.
   - A named-user academic licence is tied to one machine. On HPC or cloud use a WLS or floating licence.
   - Without a licence, use `--solver scip`. SCIP is open-source and included in the container, but slower on large amplicons.
 
@@ -73,7 +88,7 @@ TUMOUR_3,/data/TUMOUR_3.sorted.bam,,/data/TUMOUR_3.cns
 ### 3. Run
 
 ```bash
-nextflow run silkrp/coral \
+nextflow run silkrp/orbit \
    -profile <docker/singularity/.../institute> \
    --input samplesheet.csv \
    --aa_data_repo /refs/aa_data_repo \
@@ -82,6 +97,8 @@ nextflow run silkrp/coral \
 ```
 
 CoRAL's authors recommend raising `--min_bp_support` (for example to `10`) to get a cleaner breakpoint graph dominated by the main ecDNA cycle(s). The pipeline default of `1.0` matches CoRAL's own default.
+
+Short-read samples need no solver licence. Without Mosek, AmpliconArchitect uses the open-source Clarabel solver bundled in the AmpliconSuite container.
 
 See [usage docs](docs/usage.md) for all options and [output docs](docs/output.md) for the results layout.
 
@@ -98,6 +115,8 @@ docker push quay.io/silkrp/coral:3.1.1
 
 To use an image stored somewhere else, pass `--coral_container <image>`.
 
+Short-read samples use the BioContainers AmpliconSuite image (`quay.io/biocontainers/ampliconsuite:1.6.2--pyh109da93_0`), which is pulled automatically.
+
 ### Test
 
 `-profile test` uses empty placeholder files, so it only works with `-stub`. It checks how samples are routed through the pipeline without running any tools:
@@ -111,7 +130,7 @@ nextflow run . -profile test,docker -stub --outdir test_results
 
 ## Credits
 
-silkrp/coral was originally written by Ryan Silk.
+silkrp/orbit was originally written by Ryan Silk.
 
 We thank the following people for their extensive assistance in the development of this pipeline:
 
@@ -123,7 +142,7 @@ If you would like to contribute to this pipeline, please see the [contributing g
 ## Citations
 
 <!-- TODO nf-core: Add citation for pipeline after first release. Uncomment lines below and update Zenodo doi and badge at the top of this file. -->
-<!-- If you use silkrp/coral for your analysis, please cite it using the following doi: [10.5281/zenodo.XXXXXX](https://doi.org/10.5281/zenodo.XXXXXX) -->
+<!-- If you use silkrp/orbit for your analysis, please cite it using the following doi: [10.5281/zenodo.XXXXXX](https://doi.org/10.5281/zenodo.XXXXXX) -->
 
 If you use this pipeline, please cite CoRAL:
 

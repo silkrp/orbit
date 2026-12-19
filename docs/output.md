@@ -1,4 +1,4 @@
-# silkrp/coral: Output
+# silkrp/orbit: Output
 
 ## Introduction
 
@@ -13,12 +13,15 @@ This document describes the output produced by the pipeline. Results are organis
 │   ├── coral_cycles_bed/
 │   ├── coral_plots/
 │   ├── coral_hsr/
-│   └── ampliconclassifier/
+│   ├── ampliconclassifier/
+│   └── ampliconsuite/          # short-read samples
 ├── summary/
 └── pipeline_info/
 ```
 
-Samples whose copy number profile has no seed interval (no segment with CN >= `--seed_gain` spanning >= `--seed_min_size`) stop after `coral_seed`, and the log shows a warning for them. Samples whose reconstruction produced no cycles are not passed to AmpliconClassifier.
+Long-read samples produce the `cnvkit/` and `coral_*/` folders and `ampliconclassifier/`. Short-read samples produce only `ampliconsuite/`. If one sample ID has both, both sets of folders appear under it.
+
+Long-read samples whose copy number profile has no seed interval (no segment with CN >= `--seed_gain` spanning >= `--seed_min_size`) stop after `coral_seed`, and the log shows a warning for them. Samples whose reconstruction produced no cycles are not passed to AmpliconClassifier.
 
 ## Pipeline overview
 
@@ -29,6 +32,7 @@ Samples whose copy number profile has no seed interval (no segment with CN >= `-
 - [CoRAL plot](#coral-plot) - amplicon plots and genome-wide CN plot
 - [CoRAL hsr](#coral-hsr) - candidate ecDNA integration sites
 - [AmpliconClassifier](#ampliconclassifier) - ecDNA / BFB / complex / linear calls
+- [AmpliconSuite](#ampliconsuite) - short-read reconstruction and classification
 - [Pipeline information](#pipeline-information)
 
 ### CNVkit
@@ -123,8 +127,28 @@ The step runs once per sample, because it reads the whole BAM. It uses the diplo
   - `<sample>.log`
 
 - `summary/`
-  - `all_samples_amplicon_classification_profiles.tsv`: classification profiles merged across all samples.
-  - `all_samples_result_table.tsv`: result tables merged across all samples.
+  - `all_samples_amplicon_classification_profiles.tsv`: classification profiles merged across all long-read samples.
+  - `all_samples_result_table.tsv`: result tables merged across all long-read samples.
+
+</details>
+
+### AmpliconSuite
+
+Short-read samples only.
+
+<details markdown="1">
+<summary>Output files</summary>
+
+- `<sample>/ampliconsuite/`: the AmpliconSuite-pipeline output directory.
+  - `<sample>_cnvkit_output/`: CNVkit copy number (only when no `cns` was given).
+  - `<sample>_CNV_CALLS.bed` (when CNVkit was run) and `<sample>_AA_CNV_SEEDS.bed`: copy number calls and the filtered seed regions passed to AmpliconArchitect.
+  - `<sample>_AA_results/`: AmpliconArchitect output: `<sample>_amplicon<N>_graph.txt` and `_cycles.txt` (breakpoint graph and decomposition), `<sample>_amplicon<N>.png/.pdf` (amplicon plots), `<sample>_summary.txt`.
+  - `<sample>_classification/`: AmpliconClassifier output, with the same files as [AmpliconClassifier](#ampliconclassifier) above. **`<sample>_amplicon_classification_profiles.tsv` is the main result.**
+  - `<sample>_run_metadata.json`, `<sample>_sample_metadata.json`, `<sample>_finish_flag.txt`, plus the run and timing logs.
+
+- `summary/`
+  - `ampliconsuite_all_samples_amplicon_classification_profiles.tsv`: classification profiles merged across all short-read samples.
+  - `ampliconsuite_all_samples_result_table.tsv`: result tables merged across all short-read samples.
 
 </details>
 

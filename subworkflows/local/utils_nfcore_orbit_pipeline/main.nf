@@ -1,5 +1,5 @@
 //
-// Subworkflow with functionality specific to the silkrp/coral pipeline
+// Subworkflow with functionality specific to the silkrp/orbit pipeline
 //
 
 /*
@@ -75,6 +75,10 @@ workflow PIPELINE_INITIALISATION {
     Channel
         .fromList(samplesheetToList(params.input, "${projectDir}/assets/schema_input.json"))
         .map { meta, bam, bai, cns ->
+            // AmpliconArchitect cannot run without its data repository, unlike the (skippable) classifier
+            if (meta.platform == 'short' && !params.aa_data_repo) {
+                error("Sample '${meta.id}' is short-read (platform 'short'): AmpliconSuite needs the AmpliconArchitect data repository. Provide --aa_data_repo (directory containing e.g. GRCh38/).")
+            }
             [ meta, bam, bai ?: [], cns ?: [] ]
         }
         .set { ch_samplesheet }
@@ -146,17 +150,24 @@ def validateInputParameters() {
     }
 
     if (params.solver == 'gurobi_direct' && !params.gurobi_license) {
-        log.warn "[silkrp/coral] --solver gurobi_direct without --gurobi_license: Gurobi will use any licence already visible in the container (e.g. GRB_LICENSE_FILE or ~/gurobi.lic), otherwise the pip size-limited licence, which fails on most real amplicons. Use --gurobi_license or --solver scip."
+        log.warn "[silkrp/orbit] --solver gurobi_direct without --gurobi_license: Gurobi will use any licence already visible in the container (e.g. GRB_LICENSE_FILE or ~/gurobi.lic), otherwise the pip size-limited licence, which fails on most real amplicons. Use --gurobi_license or --solver scip."
     }
 
     if (params.genome_build != 'hg38') {
         if (params.cnvkit_reference.toString().contains('hg38full_ref_5k')) {
-            log.warn "[silkrp/coral] --genome_build ${params.genome_build} with the default hg38 CNVkit reference: supply a matching --cnvkit_reference or provide 'cns' in the samplesheet."
+            log.warn "[silkrp/orbit] --genome_build ${params.genome_build} with the default hg38 CNVkit reference: supply a matching --cnvkit_reference or provide 'cns' in the samplesheet."
         }
         if (!params.centromere_bed) {
-            log.warn "[silkrp/coral] --genome_build ${params.genome_build} with the default GRCh38 centromere BED: supply a matching --centromere_bed."
+            log.warn "[silkrp/orbit] --genome_build ${params.genome_build} with the default GRCh38 centromere BED: supply a matching --centromere_bed."
         }
     }
+}
+
+//
+// CoRAL uses UCSC-style build names; AmpliconSuite / AmpliconClassifier use AA data repo names
+//
+def acReference(build) {
+    return [ hg38: 'GRCh38', hg19: 'hg19', mm10: 'mm10' ][build] ?: build
 }
 
 //

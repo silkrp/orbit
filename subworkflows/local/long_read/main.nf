@@ -1,29 +1,26 @@
 /*
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-    IMPORT MODULES / SUBWORKFLOWS / FUNCTIONS
+    LONG_READ: ecDNA / focal amplification reconstruction from long-read WGS with CoRAL
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-*/
-include { SAMTOOLS_INDEX         } from '../modules/local/samtools_index'
-include { CNVKIT_BATCH           } from '../modules/local/cnvkit_batch'
-include { CORAL_SEED             } from '../modules/local/coral_seed'
-include { CORAL_RECONSTRUCT      } from '../modules/local/coral_reconstruct'
-include { CORAL_PLOT             } from '../modules/local/coral_plot'
-include { CORAL_CYCLE2BED        } from '../modules/local/coral_cycle2bed'
-include { CORAL_HSR              } from '../modules/local/coral_hsr'
-include { CORAL_PLOT_CN          } from '../modules/local/coral_plot_cn'
-include { AMPLICONCLASSIFIER     } from '../modules/local/ampliconclassifier'
-include { softwareVersionsToYAML } from '../subworkflows/nf-core/utils_nfcore_pipeline'
-
-/*
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-    RUN MAIN WORKFLOW
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    CNVkit (unless 'cns' is given) -> coral seed -> coral reconstruct -> cycle2bed,
+    hsr, plot, plot_cn -> AmpliconClassifier (per sample + cohort tables)
+----------------------------------------------------------------------------------------
 */
 
-workflow CORAL {
+include { CNVKIT_BATCH       } from '../../../modules/local/cnvkit_batch'
+include { CORAL_SEED         } from '../../../modules/local/coral_seed'
+include { CORAL_RECONSTRUCT  } from '../../../modules/local/coral_reconstruct'
+include { CORAL_PLOT         } from '../../../modules/local/coral_plot'
+include { CORAL_CYCLE2BED    } from '../../../modules/local/coral_cycle2bed'
+include { CORAL_HSR          } from '../../../modules/local/coral_hsr'
+include { CORAL_PLOT_CN      } from '../../../modules/local/coral_plot_cn'
+include { AMPLICONCLASSIFIER } from '../../../modules/local/ampliconclassifier'
+include { acReference        } from '../utils_nfcore_orbit_pipeline'
+
+workflow LONG_READ {
 
     take:
-    ch_samplesheet // channel: [ val(meta), path(bam), path(bai) or [], path(cns) or [] ]
+    ch_input // channel: [ val(meta), path(bam), path(bai), path(cns) or [] ]
 
     main:
 
@@ -33,28 +30,6 @@ workflow CORAL {
     ch_cnvkit_reference = channel.value(file(params.cnvkit_reference, checkIfExists: true))
     ch_centromere_bed   = channel.value(file(params.centromere_bed ?: "${projectDir}/assets/GRCh38_centromere.bed", checkIfExists: true))
     ch_gurobi_license   = params.gurobi_license ? channel.value(file(params.gurobi_license, checkIfExists: true)) : channel.value([])
-
-    //
-    // MODULE: Index BAMs that were supplied without a .bai
-    //
-    ch_samplesheet
-        .branch { _meta, _bam, bai, _cns ->
-            indexed : bai
-            to_index: true
-        }
-        .set { ch_bam_branch }
-
-    SAMTOOLS_INDEX (
-        ch_bam_branch.to_index.map { meta, bam, _bai, _cns -> [ meta, bam ] }
-    )
-    ch_versions = ch_versions.mix(SAMTOOLS_INDEX.out.versions.first())
-
-    ch_input = ch_bam_branch.indexed
-        .mix(
-            ch_bam_branch.to_index
-                .join(SAMTOOLS_INDEX.out.bai, failOnMismatch: true)
-                .map { meta, bam, _bai, cns, bai -> [ meta, bam, bai, cns ] }
-        )
 
     ch_bam = ch_input.map { meta, bam, bai, _cns -> [ meta, bam, bai ] }
 
@@ -108,7 +83,7 @@ workflow CORAL {
         .set { ch_seeds }
 
     ch_seeds.no_seeds.subscribe { meta, _seeds ->
-        log.warn "[silkrp/coral] ${meta.id}: no seed amplification intervals passed the CoRAL seed filters (--seed_gain ${params.seed_gain}); skipping reconstruction for this sample."
+        log.warn "[silkrp/orbit] ${meta.id} (long read): no seed amplification intervals passed the CoRAL seed filters (--seed_gain ${params.seed_gain}); skipping reconstruction for this sample."
     }
 
     //
@@ -197,38 +172,8 @@ workflow CORAL {
             )
     }
 
-    //
-    // Collate and save software versions
-    //
-    softwareVersionsToYAML(ch_versions)
-        .collectFile(
-            storeDir: "${params.outdir}/pipeline_info",
-            name:  'coral_software_'  + 'versions.yml',
-            sort: true,
-            newLine: true
-        )
-
-
     emit:
     cycles   = CORAL_RECONSTRUCT.out.cycles // channel: [ val(meta), path(cycles) ]
     graphs   = CORAL_RECONSTRUCT.out.graphs // channel: [ val(meta), path(graphs) ]
     versions = ch_versions                  // channel: [ path(versions.yml) ]
-
 }
-
-/*
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-    FUNCTIONS
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-*/
-
-// CoRAL uses UCSC-style build names; AmpliconClassifier uses AA data repo names
-def acReference(String build) {
-    return [ hg38: 'GRCh38', hg19: 'hg19', mm10: 'mm10' ][build] ?: build
-}
-
-/*
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-    THE END
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-*/

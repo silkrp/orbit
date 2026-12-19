@@ -1,4 +1,4 @@
-# silkrp/coral: Citations
+# silkrp/orbit: Citations
 
 ## [nf-core](https://pubmed.ncbi.nlm.nih.gov/32055031/)
 
@@ -13,6 +13,10 @@
 - [CoRAL](https://doi.org/10.1101/gr.279131.124)
 
   > Zhu K, Jones MG, Luebeck J, Bu X, Yi H, Hung KL, Wong ITL, Zhang S, Mischel PS, Chang HY, Bafna V. CoRAL accurately resolves extrachromosomal DNA genome structures with long-read sequencing. Genome Res. 2024;34(9):1344-1354. doi: 10.1101/gr.279131.124.
+
+- [AmpliconArchitect](https://doi.org/10.1038/s41467-018-08200-y) (short reads, via [AmpliconSuite-pipeline](https://github.com/AmpliconSuite/AmpliconSuite-pipeline))
+
+  > Deshpande V, Luebeck J, Nguyen ND, Bakhtiari M, Turner KM, Schwab R, Carter H, Mischel PS, Bafna V. Exploring the landscape of focal amplifications in cancer using AmpliconArchitect. Nat Commun. 2019;10(1):392. doi: 10.1038/s41467-018-08200-y.
 
 - [AmpliconClassifier](https://github.com/AmpliconSuite/AmpliconClassifier)
 
@@ -29,6 +33,10 @@
 - [Gurobi Optimizer](https://www.gurobi.com) / [SCIP](https://www.scipopt.org)
 
   > Gurobi Optimization, LLC. Gurobi Optimizer Reference Manual. / The SCIP Optimization Suite (https://www.scipopt.org).
+
+- [Clarabel](https://clarabel.org) (AmpliconArchitect's solver when Mosek is absent)
+
+  > Goulart PJ, Chen Y. Clarabel: An interior-point solver for conic programs with quadratic objectives. arXiv:2405.12762. 2024.
 
 ## Software packaging/containerisation tools
 

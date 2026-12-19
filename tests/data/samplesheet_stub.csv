@@ -1,4 +1,7 @@
-sample,bam,bai,cns
-SAMPLE_1,tests/data/SAMPLE_1.bam,tests/data/SAMPLE_1.bam.bai,
-SAMPLE_2,tests/data/SAMPLE_2.bam,,
-SAMPLE_3,tests/data/SAMPLE_3.bam,,tests/data/SAMPLE_3.cns
+sample,bam,bai,cns,platform
+SAMPLE_1,tests/data/SAMPLE_1.bam,tests/data/SAMPLE_1.bam.bai,,long
+SAMPLE_2,tests/data/SAMPLE_2.bam,,,
+SAMPLE_3,tests/data/SAMPLE_3.bam,,tests/data/SAMPLE_3.cns,long
+SAMPLE_4,tests/data/SAMPLE_4.bam,tests/data/SAMPLE_4.bam.bai,,short
+SAMPLE_5,tests/data/SAMPLE_5.bam,,tests/data/SAMPLE_5.cnv.bed,short
+SAMPLE_1,tests/data/SAMPLE_1_sr.bam,,,short

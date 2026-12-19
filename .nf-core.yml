@@ -9,9 +9,9 @@ lint:
     - .github/CONTRIBUTING.md
     - assets/sendmail_template.txt
     - CODE_OF_CONDUCT.md
-    - assets/nf-core-coral_logo_light.png
-    - docs/images/nf-core-coral_logo_light.png
-    - docs/images/nf-core-coral_logo_dark.png
+    - assets/nf-core-orbit_logo_light.png
+    - docs/images/nf-core-orbit_logo_light.png
+    - docs/images/nf-core-orbit_logo_dark.png
     - .github/ISSUE_TEMPLATE/bug_report.yml
     - .github/CONTRIBUTING.md
     - .github/PULL_REQUEST_TEMPLATE.md
@@ -29,17 +29,17 @@ lint:
     - assets/multiqc_config.yml
     - assets/multiqc_config.yml
     - CODE_OF_CONDUCT.md
-    - assets/nf-core-coral_logo_light.png
-    - docs/images/nf-core-coral_logo_light.png
-    - docs/images/nf-core-coral_logo_dark.png
+    - assets/nf-core-orbit_logo_light.png
+    - docs/images/nf-core-orbit_logo_light.png
+    - docs/images/nf-core-orbit_logo_dark.png
     - .github/ISSUE_TEMPLATE/config.yml
     - .github/workflows/awstest.yml
     - .github/workflows/awsfulltest.yml
 
 template:
   org: silkrp
-  name: coral
-  description: A pipeline to run the coral ecDNA prediction algorithm.
+  name: orbit
+  description: Reconstruct focal amplifications and ecDNA from whole-genome sequencing (CoRAL for long reads).
   author: Ryan Silk
   version: 1.0.0dev
   force: true

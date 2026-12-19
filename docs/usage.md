@@ -1,4 +1,4 @@
-# silkrp/coral: Usage
+# silkrp/orbit: Usage
 
 > _Documentation of pipeline parameters is generated automatically from the pipeline schema and can no longer be found in markdown files._
 
@@ -15,18 +15,22 @@ Pass the samplesheet with `--input`. It must be a comma-separated file with a he
 ```
 
 ```csv title="samplesheet.csv"
-sample,bam,bai,cns
-TUMOUR_1,/data/TUMOUR_1.sorted.bam,/data/TUMOUR_1.sorted.bam.bai,
-TUMOUR_2,/data/TUMOUR_2.sorted.bam,,
-TUMOUR_3,/data/TUMOUR_3.sorted.bam,,/data/TUMOUR_3.cns
+sample,bam,bai,cns,platform
+TUMOUR_1,/data/TUMOUR_1.sorted.bam,/data/TUMOUR_1.sorted.bam.bai,,long
+TUMOUR_2,/data/TUMOUR_2.sorted.bam,,,long
+TUMOUR_3,/data/TUMOUR_3.sorted.bam,,/data/TUMOUR_3.cns,long
+TUMOUR_1,/data/TUMOUR_1.illumina.markdups.bam,,/data/TUMOUR_1.purple.cnv.bed,short
 ```
 
 | Column   | Description |
 | -------- | ----------- |
-| `sample` | Unique sample name with no spaces. It is used as the CoRAL `--output-prefix`, so all output files start with it. Each sample may appear only once. |
-| `bam`    | Coordinate-sorted long-read WGS BAM aligned to `--genome_build`. Extension `.bam`. |
+| `sample` | Sample name with no spaces. It is used as the CoRAL `--output-prefix` and AmpliconSuite `--sample_name`, so all output files start with it. Each sample may appear once per platform. |
+| `bam`    | Coordinate-sorted WGS BAM aligned to `--genome_build`. Extension `.bam`. |
 | `bai`    | Optional BAM index (`.bai` or `.bam.bai`). If you leave it empty, the BAM is indexed with `samtools index`. |
-| `cns`    | Optional genome-wide copy number segments: a CNVkit `.cns` file, or a `.bed` file with absolute CN in the **last** column. If you leave it empty, the pipeline runs `cnvkit.py batch --seq-method wgs --drop-low-coverage` against `--cnvkit_reference`, which mirrors CoRAL's `scripts/call_cnvs.sh`. |
+| `cns`    | Optional genome-wide copy number. **Long reads:** a CNVkit `.cns` file, or a `.bed` file with absolute CN in the **last** column. If you leave it empty, the pipeline runs `cnvkit.py batch --seq-method wgs --drop-low-coverage` against `--cnvkit_reference`, which mirrors CoRAL's `scripts/call_cnvs.sh`. **Short reads:** passed to AmpliconSuite as `--cnv_bed`: a `.bed` file with `chrom start end name CN` (for example a PURPLE `cnv.bed`), or a CNVkit `.cns`. If you leave it empty, AmpliconSuite runs CNVkit itself. |
+| `platform` | `long` (CoRAL; the default if you leave it empty or omit the column) or `short` (AmpliconSuite). |
+
+Existing samplesheets without a `platform` column still work: every sample is treated as long-read.
 
 An [example samplesheet](../assets/samplesheet.csv) has been provided with the pipeline.
 
@@ -83,12 +87,25 @@ process {
 
 `CORAL_RECONSTRUCT` asks for 6 CPUs, 36 GB and 20 h by default (labels `process_medium` and `process_long`). The CPU count is passed to `--solver-threads`.
 
+## Short-read options (AmpliconSuite)
+
+Short-read samples (`platform` = `short`) run [AmpliconSuite-pipeline](https://github.com/AmpliconSuite/AmpliconSuite-pipeline) v1.6.2 with `--run_AA --run_AC`. They need `--aa_data_repo`; the run stops at the start if it is missing. No solver licence is needed: without Mosek, AmpliconArchitect uses the open-source Clarabel solver. CoRAL's options (`--solver`, `--gurobi_license`, `--seed_*`, `--cnvkit_reference`) do not apply to them.
+
+| Parameter | AmpliconSuite flag | Description |
+| --------- | ------------------ | ----------- |
+| `--aa_cngain` | `--cngain` | Minimum copy number for a seed region (AmpliconSuite default 4.5). |
+| `--aa_cnsize_min` | `--cnsize_min` | Minimum seed region size in bp (AmpliconSuite default 50000). |
+| `--aa_downsample` | `--downsample` | Target coverage that AmpliconArchitect downsamples to (AmpliconSuite default 10). Use a larger value, or `-1` for no downsampling, for more sensitivity on deep samples. |
+| `--skip_ampliconclassifier` | drops `--run_AC` | Run AmpliconArchitect only. |
+
+Leave a parameter unset to use AmpliconSuite's own default. Any other AmpliconSuite flag can be added through `ext.args` for `AMPLICONSUITE` in a custom config.
+
 ## Running the pipeline
 
 The typical command for running the pipeline is as follows:
 
 ```bash
-nextflow run silkrp/coral --input ./samplesheet.csv --outdir ./results --aa_data_repo /refs/aa_data_repo --gurobi_license ~/gurobi.lic -profile docker
+nextflow run silkrp/orbit --input ./samplesheet.csv --outdir ./results --aa_data_repo /refs/aa_data_repo --gurobi_license ~/gurobi.lic -profile docker
 ```
 
 This will launch the pipeline with the `docker` configuration profile. See below for more information about profiles.
@@ -112,7 +129,7 @@ Pipeline settings can be provided in a `yaml` or `json` file via `-params-file <
 The above pipeline run specified with a params file in yaml format:
 
 ```bash
-nextflow run silkrp/coral -profile docker -params-file params.yaml
+nextflow run silkrp/orbit -profile docker -params-file params.yaml
 ```
 
 with:
@@ -131,14 +148,14 @@ You can also generate such `YAML`/`JSON` files via [nf-core/launch](https://nf-c
 When you run the above command, Nextflow automatically pulls the pipeline code from GitHub and stores it as a cached version. When running the pipeline after this, it will always use the cached version if available - even if the pipeline has been updated since. To make sure that you're running the latest version of the pipeline, make sure that you regularly update the cached version of the pipeline:
 
 ```bash
-nextflow pull silkrp/coral
+nextflow pull silkrp/orbit
 ```
 
 ### Reproducibility
 
 It is a good idea to specify the pipeline version when running the pipeline on your data. This ensures that a specific version of the pipeline code and software are used when you run your pipeline. If you keep using the same tag, you'll be running the same version of the pipeline, even if there have been changes to the code since.
 
-First, go to the [silkrp/coral releases page](https://github.com/silkrp/coral/releases) and find the latest pipeline version - numeric only (eg. `1.3.1`). Then specify this when running the pipeline with `-r` (one hyphen) - eg. `-r 1.3.1`. Of course, you can switch to another version by changing the number after the `-r` flag.
+First, go to the [silkrp/orbit releases page](https://github.com/silkrp/orbit/releases) and find the latest pipeline version - numeric only (eg. `1.3.1`). Then specify this when running the pipeline with `-r` (one hyphen) - eg. `-r 1.3.1`. Of course, you can switch to another version by changing the number after the `-r` flag.
 
 This version number will be logged in reports when you run the pipeline, so that you'll know what you used when you look back in the future.
 

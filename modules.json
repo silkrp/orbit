@@ -1,6 +1,6 @@
 {
-    "name": "silkrp/coral",
-    "homePage": "https://github.com/silkrp/coral",
+    "name": "silkrp/orbit",
+    "homePage": "https://github.com/silkrp/orbit",
     "repos": {
         "https://github.com/nf-core/modules.git": {
             "modules": {

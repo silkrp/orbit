@@ -1,4 +1,4 @@
-# Container for silkrp/coral: CoRAL v3.1.1, CNVkit (+ R DNAcopy), samtools,
+# CoRAL container for silkrp/orbit: CoRAL v3.1.1, CNVkit (+ R DNAcopy), samtools,
 # SCIP, gurobipy and AmpliconClassifier v2.0.1.
 #
 # Build (from the pipeline root):

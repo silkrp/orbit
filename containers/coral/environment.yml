@@ -1,4 +1,4 @@
-# Conda environment for silkrp/coral.
+# Conda environment for the CoRAL container of silkrp/orbit.
 # Used to build the Docker image (containers/coral/Dockerfile) and by the
 # conda/mamba profiles. CoRAL and AmpliconClassifier are not on bioconda at the
 # required versions, so they are installed from their GitHub release tags via pip.

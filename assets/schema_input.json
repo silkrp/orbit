@@ -1,7 +1,7 @@
 {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "$id": "https://raw.githubusercontent.com/silkrp/coral/master/assets/schema_input.json",
-    "title": "silkrp/coral pipeline - params.input schema",
+    "$id": "https://raw.githubusercontent.com/silkrp/orbit/master/assets/schema_input.json",
+    "title": "silkrp/orbit pipeline - params.input schema",
     "description": "Schema for the file provided with params.input",
     "type": "array",
     "items": {
@@ -11,14 +11,16 @@
                 "type": "string",
                 "pattern": "^\\S+$",
                 "errorMessage": "Sample name must be provided and cannot contain spaces",
-                "meta": ["id"]
+                "meta": [
+                    "id"
+                ]
             },
             "bam": {
                 "type": "string",
                 "format": "file-path",
                 "exists": true,
                 "pattern": "^\\S+\\.bam$",
-                "errorMessage": "Coordinate-sorted long-read BAM file must be provided, cannot contain spaces and must have extension '.bam'"
+                "errorMessage": "Coordinate-sorted WGS BAM file (long or short reads) must be provided, cannot contain spaces and must have extension '.bam'"
             },
             "bai": {
                 "type": "string",
@@ -32,10 +34,28 @@
                 "format": "file-path",
                 "exists": true,
                 "pattern": "^\\S+\\.(cns|bed)$",
-                "errorMessage": "Optional pre-computed copy number segments must have extension '.cns' (CNVkit) or '.bed' (last column = absolute CN). Leave empty to run CNVkit."
+                "errorMessage": "Optional pre-computed copy number must have extension '.cns' (CNVkit) or '.bed'. Long reads: '.bed' last column = absolute CN. Short reads: passed to AmpliconSuite as --cnv_bed (chr start end name CN). Leave empty to run CNVkit."
+            },
+            "platform": {
+                "type": "string",
+                "enum": [
+                    "long",
+                    "short"
+                ],
+                "default": "long",
+                "meta": [
+                    "platform"
+                ],
+                "errorMessage": "platform must be 'long' (CoRAL) or 'short' (AmpliconSuite). Leave empty for 'long'."
             }
         },
-        "required": ["sample", "bam"]
+        "required": [
+            "sample",
+            "bam"
+        ]
     },
-    "uniqueEntries": ["sample"]
+    "uniqueEntries": [
+        "sample",
+        "platform"
+    ]
 }

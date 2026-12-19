@@ -17,7 +17,7 @@
                         "size": "Large",
                         "weight": "Bolder",
                         "color": "<% if (success) { %>Good<% } else { %>Attention<%} %>",
-                        "text": "silkrp/coral v${version} - ${runName}",
+                        "text": "silkrp/orbit v${version} - ${runName}",
                         "wrap": true
                     },
                     {
